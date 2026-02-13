@@ -1,0 +1,2776 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes"
+    />
+    <title>برائتان | المنصة الرمضانية المتكاملة</title>
+    <!-- Font Awesome 6 -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- Google Fonts -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- SheetJS لتصدير Excel -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Cairo", sans-serif;
+      }
+
+      :root {
+        --primary: #ffd700;
+        --primary-dark: #b8860b;
+        --primary-light: #fff8e7;
+        --secondary: #1e3a8a;
+        --secondary-light: #3b5ba5;
+        --dark: #0a0f1e;
+        --dark-surface: #151e2f;
+        --dark-card: #1e2a3a;
+        --success: #4caf50;
+        --warning: #ff9800;
+        --danger: #f44336;
+        --text-light: #e0e0e0;
+        --text-muted: #9aa5b5;
+        --gold-gradient: linear-gradient(
+          135deg,
+          var(--primary),
+          var(--primary-dark)
+        );
+        --blue-gradient: linear-gradient(
+          135deg,
+          var(--secondary),
+          var(--secondary-light)
+        );
+      }
+
+      body {
+        background: linear-gradient(135deg, var(--dark), var(--dark-surface));
+        color: var(--text-light);
+        min-height: 100vh;
+        font-family: "Cairo", sans-serif;
+      }
+
+      /* شاشة البداية */
+      #splash-screen {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, var(--dark), #000);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 10000;
+        transition: opacity 0.5s ease;
+      }
+
+      .splash-content {
+        text-align: center;
+        animation: pulse 2s infinite;
+      }
+
+      .splash-logo {
+        font-size: 5rem;
+        color: var(--primary);
+        margin-bottom: 1rem;
+        animation: rotate 3s linear infinite;
+      }
+
+      .splash-title {
+        font-size: 3rem;
+        font-weight: 800;
+        background: var(--gold-gradient);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.05);
+        }
+      }
+
+      @keyframes rotate {
+        from {
+          transform: rotate(0deg);
+        }
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* شاشة تسجيل الدخول */
+      #auth-screen {
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 20px;
+      }
+
+      .auth-container {
+        max-width: 500px;
+        width: 100%;
+        background: rgba(30, 42, 58, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 30px;
+        padding: clamp(20px, 5vw, 40px);
+        box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(255, 215, 0, 0.2);
+      }
+
+      .auth-header {
+        text-align: center;
+        margin-bottom: 30px;
+      }
+
+      .auth-logo {
+        font-size: clamp(3rem, 8vw, 4rem);
+        color: var(--primary);
+        margin-bottom: 20px;
+        animation: float 3s ease-in-out infinite;
+      }
+
+      @keyframes float {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-10px);
+        }
+      }
+
+      .auth-title {
+        font-size: clamp(2rem, 6vw, 2.5rem);
+        font-weight: 800;
+        color: var(--primary);
+        margin-bottom: 10px;
+      }
+
+      .auth-subtitle {
+        color: var(--text-muted);
+        margin-bottom: 20px;
+        font-size: clamp(0.9rem, 3vw, 1rem);
+      }
+
+      .auth-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 30px;
+        background: rgba(0, 0, 0, 0.3);
+        padding: 5px;
+        border-radius: 50px;
+      }
+
+      .auth-tab {
+        flex: 1;
+        padding: clamp(10px, 3vw, 15px);
+        text-align: center;
+        border-radius: 50px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s;
+        color: var(--text-muted);
+        font-size: clamp(0.9rem, 2.5vw, 1rem);
+      }
+
+      .auth-tab.active {
+        background: var(--gold-gradient);
+        color: var(--dark);
+      }
+
+      .input-group {
+        margin-bottom: 20px;
+        position: relative;
+      }
+
+      .input-group i {
+        position: absolute;
+        right: 15px;
+        top: 50%;
+        transform: translateY(-50%);
+        color: var(--primary);
+        font-size: 1.2rem;
+      }
+
+      .input-group input,
+      .input-group select {
+        width: 100%;
+        padding: clamp(12px, 4vw, 15px);
+        padding-right: 45px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 2px solid transparent;
+        border-radius: 50px;
+        color: white;
+        font-size: clamp(0.9rem, 3vw, 1rem);
+        transition: all 0.3s;
+      }
+
+      .input-group input:focus,
+      .input-group select:focus {
+        outline: none;
+        border-color: var(--primary);
+        background: rgba(255, 215, 0, 0.1);
+      }
+
+      .btn-auth {
+        width: 100%;
+        padding: clamp(12px, 4vw, 15px);
+        border: none;
+        border-radius: 50px;
+        background: var(--gold-gradient);
+        color: var(--dark);
+        font-size: clamp(1rem, 4vw, 1.2rem);
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.3s;
+        margin: 10px 0;
+      }
+
+      .btn-auth:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 30px rgba(255, 215, 0, 0.3);
+      }
+
+      .btn-outline {
+        background: transparent;
+        border: 2px solid var(--primary);
+        color: var(--primary);
+      }
+
+      .btn-outline:hover {
+        background: rgba(255, 215, 0, 0.1);
+      }
+
+      /* الشاشة الرئيسية - للمستخدمين العاديين */
+      #user-screen {
+        display: none;
+        padding: clamp(10px, 3vw, 20px);
+        max-width: 1400px;
+        margin: 0 auto;
+      }
+
+      /* الهيدر المتجاوب */
+      .glass-header {
+        background: rgba(30, 42, 58, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 30px;
+        padding: clamp(15px, 4vw, 20px);
+        margin-bottom: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+        border: 1px solid rgba(255, 215, 0, 0.2);
+      }
+
+      .user-profile {
+        display: flex;
+        align-items: center;
+        gap: clamp(10px, 3vw, 20px);
+        flex-wrap: wrap;
+      }
+
+      .user-avatar {
+        width: clamp(50px, 12vw, 60px);
+        height: clamp(50px, 12vw, 60px);
+        background: var(--gold-gradient);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(1.5rem, 5vw, 2rem);
+        font-weight: 800;
+        color: var(--dark);
+      }
+
+      .user-info {
+        line-height: 1.6;
+      }
+
+      .user-name {
+        font-size: clamp(1.2rem, 5vw, 1.5rem);
+        font-weight: 700;
+        color: var(--primary);
+      }
+
+      .user-grade {
+        color: var(--text-muted);
+        font-size: clamp(0.9rem, 3vw, 1rem);
+      }
+
+      .user-badges {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .badge {
+        padding: clamp(8px, 2vw, 10px) clamp(15px, 4vw, 20px);
+        border-radius: 50px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: clamp(0.9rem, 2.5vw, 1rem);
+      }
+
+      .badge.points {
+        background: linear-gradient(
+          135deg,
+          var(--primary-dark),
+          var(--primary)
+        );
+        color: var(--dark);
+      }
+
+      .badge.streak {
+        background: linear-gradient(135deg, #ff6b00, #ff4500);
+        color: white;
+      }
+
+      .logout-btn {
+        padding: clamp(10px, 3vw, 12px) clamp(20px, 5vw, 25px);
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 215, 0, 0.2);
+        border-radius: 50px;
+        color: white;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: clamp(0.9rem, 2.5vw, 1rem);
+      }
+
+      .logout-btn:hover {
+        background: rgba(255, 69, 0, 0.2);
+        border-color: var(--danger);
+        color: var(--danger);
+      }
+
+      /* التقدم اليومي */
+      .daily-progress {
+        background: rgba(30, 42, 58, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 30px;
+        padding: clamp(15px, 4vw, 20px);
+        margin-bottom: 20px;
+        border: 1px solid rgba(255, 215, 0, 0.2);
+      }
+
+      .progress-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 15px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .progress-title {
+        font-size: clamp(1rem, 4vw, 1.2rem);
+        color: var(--primary);
+      }
+
+      .progress-percentage {
+        font-size: clamp(1.2rem, 5vw, 1.5rem);
+        font-weight: 800;
+        color: var(--primary);
+      }
+
+      .progress-bar-container {
+        width: 100%;
+        height: clamp(10px, 2.5vw, 15px);
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+        overflow: hidden;
+      }
+
+      .progress-bar-fill {
+        height: 100%;
+        background: var(--gold-gradient);
+        width: 0%;
+        transition: width 0.5s;
+      }
+
+      /* المصفوفة الرمضانية المتجاوبة */
+      .ramadan-grid-section {
+        background: rgba(30, 42, 58, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 30px;
+        padding: clamp(15px, 4vw, 20px);
+        margin-bottom: 20px;
+      }
+
+      .grid-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+
+      .grid-header h2 {
+        color: var(--primary);
+        font-size: clamp(1.2rem, 5vw, 1.5rem);
+      }
+
+      .ramadan-day-info {
+        background: rgba(255, 215, 0, 0.1);
+        padding: clamp(8px, 2.5vw, 10px) clamp(15px, 4vw, 20px);
+        border-radius: 50px;
+        border: 1px solid var(--primary);
+        font-size: clamp(0.9rem, 3vw, 1rem);
+      }
+
+      .days-grid-enhanced {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(70px, 100%), 1fr));
+        gap: clamp(5px, 2vw, 10px);
+      }
+
+      .day-card {
+        aspect-ratio: 1;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 15px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        cursor: pointer;
+        transition: all 0.3s;
+        border: 1px solid transparent;
+        padding: 5px;
+      }
+
+      .day-card:hover:not(.locked) {
+        transform: translateY(-5px);
+        border-color: var(--primary);
+        box-shadow: 0 5px 20px rgba(255, 215, 0, 0.3);
+      }
+
+      .day-card.active {
+        background: var(--gold-gradient);
+      }
+
+      .day-card.active .day-number {
+        color: var(--dark);
+      }
+
+      .day-card.completed {
+        background: linear-gradient(135deg, var(--success), #2e7d32);
+      }
+
+      .day-card.locked {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+
+      .day-number {
+        font-size: clamp(1rem, 4vw, 1.5rem);
+        font-weight: 800;
+        color: var(--primary);
+      }
+
+      .day-status {
+        font-size: clamp(0.7rem, 2vw, 0.8rem);
+      }
+
+      /* المهام المتجاوبة */
+      .tasks-section {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+        gap: clamp(10px, 3vw, 20px);
+        margin-bottom: 20px;
+      }
+
+      .task-card-enhanced {
+        background: rgba(30, 42, 58, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 30px;
+        padding: clamp(15px, 4vw, 20px);
+        border: 1px solid rgba(255, 215, 0, 0.2);
+        transition: all 0.3s;
+      }
+
+      .task-card-enhanced:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      }
+
+      .task-header {
+        display: flex;
+        align-items: center;
+        gap: clamp(10px, 3vw, 15px);
+        margin-bottom: 15px;
+      }
+
+      .task-icon {
+        width: clamp(40px, 10vw, 50px);
+        height: clamp(40px, 10vw, 50px);
+        background: var(--gold-gradient);
+        border-radius: 15px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: clamp(1.2rem, 4vw, 1.5rem);
+        color: var(--dark);
+        flex-shrink: 0;
+      }
+
+      .task-title {
+        font-size: clamp(1rem, 4vw, 1.2rem);
+        font-weight: 700;
+        color: var(--primary);
+      }
+
+      .task-subtitle {
+        font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+        color: var(--text-muted);
+      }
+
+      .prayer-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: clamp(8px, 2.5vw, 10px);
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 10px;
+        margin-bottom: 5px;
+        transition: all 0.3s;
+      }
+
+      .prayer-item:hover {
+        background: rgba(255, 215, 0, 0.1);
+      }
+
+      .prayer-item input[type="checkbox"] {
+        width: clamp(18px, 5vw, 20px);
+        height: clamp(18px, 5vw, 20px);
+        cursor: pointer;
+        accent-color: var(--primary);
+        flex-shrink: 0;
+      }
+
+      .prayer-name {
+        flex: 1;
+        font-weight: 600;
+        font-size: clamp(0.9rem, 3vw, 1rem);
+      }
+
+      .prayer-points {
+        color: var(--primary);
+        font-weight: 600;
+        font-size: clamp(0.9rem, 3vw, 1rem);
+      }
+
+      .jamaa-bonus {
+        margin-top: 10px;
+        padding: 10px;
+        background: linear-gradient(
+          135deg,
+          rgba(255, 215, 0, 0.1),
+          rgba(30, 58, 138, 0.1)
+        );
+        border-radius: 10px;
+      }
+
+      /* العدادات المتجاوبة */
+      .counter-enhanced {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 50px;
+        padding: 5px;
+        margin-bottom: 10px;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+
+      .counter-enhanced label {
+        padding: 0 10px;
+        font-weight: 600;
+        font-size: clamp(0.9rem, 3vw, 1rem);
+      }
+
+      .counter-controls {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+      }
+
+      .counter-btn {
+        width: clamp(35px, 10vw, 40px);
+        height: clamp(35px, 10vw, 40px);
+        border: none;
+        border-radius: 50%;
+        background: rgba(255, 215, 0, 0.1);
+        color: var(--primary);
+        font-size: 1.2rem;
+        font-weight: 800;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .counter-btn:hover {
+        background: var(--gold-gradient);
+        color: var(--dark);
+        transform: scale(1.1);
+      }
+
+      .counter-value {
+        width: clamp(50px, 15vw, 60px);
+        text-align: center;
+        background: transparent;
+        border: none;
+        color: white;
+        font-size: 1.2rem;
+        font-weight: 700;
+      }
+
+      /* لوحة الصدارة المتجاوبة */
+      .leaderboard-enhanced {
+        background: rgba(30, 42, 58, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 30px;
+        padding: clamp(15px, 4vw, 20px);
+        margin-bottom: 20px;
+      }
+
+      .leaderboard-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .leaderboard-tab {
+        padding: clamp(8px, 2.5vw, 10px) clamp(15px, 4vw, 25px);
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 50px;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: 600;
+        font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+        white-space: nowrap;
+      }
+
+      .leaderboard-tab.active {
+        background: var(--gold-gradient);
+        color: var(--dark);
+      }
+
+      .leaderboard-tab:hover {
+        background: rgba(255, 215, 0, 0.2);
+      }
+
+      .leaderboard-item-enhanced {
+        display: flex;
+        align-items: center;
+        gap: clamp(10px, 3vw, 15px);
+        padding: clamp(10px, 3vw, 15px);
+        background: rgba(255, 255, 255, 0.02);
+        border-radius: 15px;
+        margin-bottom: 10px;
+        transition: all 0.3s;
+        flex-wrap: wrap;
+      }
+
+      .leaderboard-item-enhanced:hover {
+        background: rgba(255, 215, 0, 0.1);
+        transform: translateX(-5px);
+      }
+
+      .rank-badge {
+        width: clamp(30px, 8vw, 35px);
+        height: clamp(30px, 8vw, 35px);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        font-size: clamp(0.9rem, 2.5vw, 1rem);
+        flex-shrink: 0;
+      }
+
+      .rank-1 {
+        background: linear-gradient(135deg, #ffd700, #ffa500);
+      }
+      .rank-2 {
+        background: linear-gradient(135deg, #c0c0c0, #a0a0a0);
+      }
+      .rank-3 {
+        background: linear-gradient(135deg, #cd7f32, #8b4513);
+      }
+
+      .leaderboard-avatar {
+        width: clamp(35px, 9vw, 40px);
+        height: clamp(35px, 9vw, 40px);
+        background: var(--blue-gradient);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 800;
+        color: var(--dark);
+        font-size: clamp(1rem, 3vw, 1.2rem);
+        flex-shrink: 0;
+      }
+
+      .leaderboard-info {
+        flex: 1;
+        min-width: 120px;
+      }
+
+      .leaderboard-name {
+        font-weight: 700;
+        font-size: clamp(0.9rem, 3vw, 1rem);
+      }
+
+      .leaderboard-grade {
+        font-size: 0.7rem;
+        color: var(--text-muted);
+      }
+
+      .leaderboard-stats {
+        display: flex;
+        gap: clamp(10px, 3vw, 15px);
+      }
+
+      .stat-item {
+        text-align: center;
+      }
+
+      .stat-value {
+        font-weight: 800;
+        color: var(--primary);
+        font-size: clamp(0.9rem, 2.5vw, 1rem);
+      }
+
+      .stat-label {
+        font-size: 0.6rem;
+        color: var(--text-muted);
+      }
+
+      /* لوحة المشرف المتطورة - مخفية تماماً للمستخدمين العاديين */
+      #admin-panel {
+        display: none;
+      }
+
+      #admin-panel.visible {
+        display: block;
+        margin-top: 20px;
+      }
+
+      .admin-dashboard {
+        background: rgba(30, 42, 58, 0.95);
+        backdrop-filter: blur(10px);
+        border-radius: 30px;
+        padding: clamp(20px, 5vw, 30px);
+        border: 2px solid var(--primary);
+      }
+
+      .admin-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        margin-bottom: 30px;
+        flex-wrap: wrap;
+      }
+
+      .admin-title {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+
+      .admin-icon {
+        width: 50px;
+        height: 50px;
+        background: var(--gold-gradient);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: var(--dark);
+      }
+
+      .admin-header h2 {
+        color: var(--primary);
+        font-size: clamp(1.3rem, 4vw, 1.8rem);
+      }
+
+      .btn-excel {
+        background: linear-gradient(135deg, #1d6f42, #0e5c3f);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: clamp(10px, 3vw, 15px) clamp(20px, 5vw, 30px);
+        font-size: clamp(0.9rem, 3vw, 1.1rem);
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .btn-excel:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px rgba(29, 111, 66, 0.4);
+      }
+
+      /* إحصائيات متقدمة */
+      .advanced-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+        gap: clamp(10px, 3vw, 20px);
+        margin-bottom: 30px;
+      }
+
+      .stat-card {
+        background: rgba(255, 255, 255, 0.03);
+        border-radius: 20px;
+        padding: clamp(15px, 4vw, 20px);
+        text-align: center;
+        transition: all 0.3s;
+        border: 1px solid rgba(255, 215, 0, 0.1);
+      }
+
+      .stat-card:hover {
+        background: rgba(255, 215, 0, 0.1);
+        transform: translateY(-5px);
+      }
+
+      .stat-card .stat-icon {
+        font-size: 2rem;
+        color: var(--primary);
+        margin-bottom: 10px;
+      }
+
+      .stat-card .stat-value {
+        font-size: clamp(1.8rem, 5vw, 2.5rem);
+        font-weight: 800;
+        color: var(--primary);
+        line-height: 1.2;
+      }
+
+      .stat-card .stat-label {
+        color: var(--text-muted);
+        font-size: clamp(0.8rem, 2.5vw, 0.9rem);
+      }
+
+      /* جدول البيانات */
+      .data-table-container {
+        background: rgba(0, 0, 0, 0.2);
+        border-radius: 20px;
+        padding: 20px;
+        margin-top: 20px;
+        overflow-x: auto;
+      }
+
+      .data-table {
+        width: 100%;
+        border-collapse: collapse;
+        min-width: 800px;
+      }
+
+      .data-table th {
+        background: var(--gold-gradient);
+        color: var(--dark);
+        font-weight: 700;
+        padding: 15px;
+        text-align: center;
+        font-size: 0.9rem;
+      }
+
+      .data-table td {
+        padding: 12px 15px;
+        text-align: center;
+        border-bottom: 1px solid rgba(255, 215, 0, 0.1);
+        color: var(--text-light);
+      }
+
+      .data-table tr:hover {
+        background: rgba(255, 215, 0, 0.05);
+      }
+
+      .data-table .grade-badge {
+        background: var(--secondary);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+      }
+
+      .data-table .streak-badge {
+        background: linear-gradient(135deg, #ff6b00, #ff4500);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 50px;
+        font-size: 0.8rem;
+      }
+
+      .table-controls {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+        gap: 15px;
+      }
+
+      .search-box {
+        display: flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 50px;
+        padding: 5px 15px;
+        flex: 1;
+        max-width: 300px;
+      }
+
+      .search-box i {
+        color: var(--primary);
+        margin-left: 10px;
+      }
+
+      .search-box input {
+        background: transparent;
+        border: none;
+        color: white;
+        padding: 10px 0;
+        width: 100%;
+        font-size: 0.9rem;
+      }
+
+      .search-box input:focus {
+        outline: none;
+      }
+
+      .filter-grade {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 215, 0, 0.2);
+        border-radius: 50px;
+        padding: 10px 20px;
+        color: white;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+
+      .filter-grade:focus {
+        outline: none;
+        border-color: var(--primary);
+      }
+
+      .delete-user-btn {
+        background: var(--danger);
+        color: white;
+        border: none;
+        border-radius: 50px;
+        padding: 5px 15px;
+        cursor: pointer;
+      }
+
+      .delete-user-btn:hover {
+        background: #d32f2f;
+      }
+
+      /* الإشعارات */
+      .notification {
+        position: fixed;
+        top: 20px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 15px 30px;
+        border-radius: 50px;
+        color: white;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        z-index: 10000;
+        animation: slideDown 0.3s ease;
+        direction: rtl;
+        max-width: 90%;
+        width: auto;
+        text-align: center;
+        font-size: clamp(0.9rem, 3vw, 1rem);
+      }
+
+      .notification.success {
+        background: linear-gradient(135deg, #4caf50, #2e7d32);
+      }
+      .notification.error {
+        background: linear-gradient(135deg, #f44336, #c62828);
+      }
+      .notification.info {
+        background: linear-gradient(135deg, #2196f3, #1565c0);
+      }
+
+      @keyframes slideDown {
+        from {
+          transform: translate(-50%, -100%);
+          opacity: 0;
+        }
+        to {
+          transform: translate(-50%, 0);
+          opacity: 1;
+        }
+      }
+
+      @keyframes confettiFall {
+        0% {
+          transform: translateY(-10px) rotate(0deg);
+          opacity: 1;
+        }
+        100% {
+          transform: translateY(100vh) rotate(720deg);
+          opacity: 0;
+        }
+      }
+
+      @media (max-width: 768px) {
+        .admin-header {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .btn-excel {
+          width: 100%;
+          justify-content: center;
+        }
+
+        .table-controls {
+          flex-direction: column;
+        }
+
+        .search-box {
+          max-width: 100%;
+        }
+
+        .filter-grade {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- شاشة البداية -->
+    <div id="splash-screen">
+      <div class="splash-content">
+        <div class="splash-logo">
+          <i class="fas fa-moon"></i>
+        </div>
+        <h1 class="splash-title">برائتان</h1>
+        <p style="color: var(--text-muted); margin-top: 20px">رمضان 1447 هـ</p>
+      </div>
+    </div>
+
+    <!-- شاشة تسجيل الدخول -->
+    <div id="auth-screen">
+      <div class="auth-container">
+        <div class="auth-header">
+          <div class="auth-logo">
+            <i class="fas fa-star-and-crescent"></i>
+          </div>
+          <h2 class="auth-title">برائتان</h2>
+          <p class="auth-subtitle">مسابقة رمضانية تفاعلية متكاملة</p>
+          <div
+            style="
+              background: rgba(255, 215, 0, 0.1);
+              padding: 10px;
+              border-radius: 50px;
+              margin: 20px 0;
+            "
+          >
+            <i class="fas fa-users" style="color: var(--primary)"></i>
+            <span style="color: var(--text-muted)"> عدد المشاركين: </span>
+            <span
+              id="online-count"
+              style="color: var(--primary); font-weight: 800"
+              >0</span
+            >
+          </div>
+        </div>
+
+        <div class="auth-tabs">
+          <div class="auth-tab active" id="tab-login">تسجيل دخول</div>
+          <div class="auth-tab" id="tab-register">حساب جديد</div>
+        </div>
+
+        <!-- نموذج تسجيل الدخول -->
+        <div id="login-form">
+          <div class="input-group">
+            <i class="fas fa-user"></i>
+            <input type="text" id="login-name" placeholder="اسم المستخدم" />
+          </div>
+          <div class="input-group">
+            <i class="fas fa-lock"></i>
+            <input
+              type="password"
+              id="login-password"
+              placeholder="كلمة المرور"
+            />
+          </div>
+
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 10px;
+              margin: 20px 0;
+            "
+          >
+            <input
+              type="checkbox"
+              id="remember-me"
+              style="width: 20px; height: 20px"
+            />
+            <label for="remember-me">تذكرني</label>
+          </div>
+
+          <button class="btn-auth" onclick="login()">
+            <i class="fas fa-sign-in-alt"></i>
+            دخول
+          </button>
+        </div>
+
+        <!-- نموذج إنشاء حساب جديد -->
+        <div id="register-form" style="display: none">
+          <div class="input-group">
+            <i class="fas fa-user"></i>
+            <input type="text" id="reg-name" placeholder="الاسم الثلاثي" />
+          </div>
+          <div class="input-group">
+            <i class="fas fa-lock"></i>
+            <input
+              type="password"
+              id="reg-password"
+              placeholder="كلمة المرور"
+            />
+          </div>
+          <div class="input-group">
+            <i class="fas fa-lock"></i>
+            <input
+              type="password"
+              id="reg-confirm"
+              placeholder="تأكيد كلمة المرور"
+            />
+          </div>
+
+          <div style="margin: 20px 0">
+            <label
+              style="
+                color: var(--text-muted);
+                margin-bottom: 10px;
+                display: block;
+              "
+              >المستوى الدراسي</label
+            >
+            <select
+              id="reg-grade"
+              style="
+                width: 100%;
+                padding: 15px;
+                background: rgba(255, 255, 255, 0.05);
+                border: 2px solid transparent;
+                border-radius: 50px;
+                color: white;
+              "
+            >
+              <option value="10">أول ثانوي</option>
+              <option value="11">ثاني ثانوي</option>
+              <option value="12">ثالث ثانوي</option>
+            </select>
+          </div>
+
+          <button class="btn-auth" onclick="register()">
+            <i class="fas fa-user-plus"></i>
+            إنشاء حساب
+          </button>
+        </div>
+
+        <button
+          class="btn-auth btn-outline"
+          onclick="adminLogin()"
+          style="margin-top: 10px"
+        >
+          <i class="fas fa-crown"></i>
+          دخول المشرف
+        </button>
+      </div>
+    </div>
+
+    <!-- الشاشة الرئيسية للمستخدمين العاديين -->
+    <div id="user-screen">
+      <!-- الهيدر -->
+      <div class="glass-header">
+        <div class="user-profile">
+          <div class="user-avatar" id="user-avatar">👤</div>
+          <div class="user-info">
+            <div class="user-name" id="display-name">الاسم</div>
+            <div class="user-grade" id="display-grade">المستوى</div>
+          </div>
+          <div class="user-badges">
+            <div class="badge points">
+              <i class="fas fa-star"></i>
+              <span id="total-points">0</span>
+            </div>
+            <div class="badge streak" id="streak-badge">
+              <i class="fas fa-fire"></i>
+              <span id="streak-count">0</span>
+            </div>
+          </div>
+        </div>
+        <button class="logout-btn" onclick="logout()">
+          <i class="fas fa-sign-out-alt"></i>
+          خروج
+        </button>
+      </div>
+
+      <!-- التقدم اليومي -->
+      <div class="daily-progress">
+        <div class="progress-header">
+          <span class="progress-title">
+            <i class="fas fa-chart-line"></i>
+            تقدم اليوم
+          </span>
+          <span class="progress-percentage" id="daily-progress-percentage"
+            >0%</span
+          >
+        </div>
+        <div class="progress-bar-container">
+          <div
+            class="progress-bar-fill"
+            id="daily-progress-bar"
+            style="width: 0%"
+          ></div>
+        </div>
+      </div>
+
+      <!-- المصفوفة الرمضانية -->
+      <div class="ramadan-grid-section">
+        <div class="grid-header">
+          <h2><i class="fas fa-calendar-alt"></i> أيام رمضان</h2>
+          <div class="ramadan-day-info">
+            اليوم <span id="current-day">1</span> من 30
+          </div>
+        </div>
+        <div class="days-grid-enhanced" id="days-grid-enhanced"></div>
+      </div>
+
+      <!-- المهام المتكاملة -->
+      <div class="tasks-section">
+        <!-- الصلوات الخمس -->
+        <div class="task-card-enhanced">
+          <div class="task-header">
+            <div class="task-icon">
+              <i class="fas fa-mosque"></i>
+            </div>
+            <div>
+              <h3 class="task-title">الصلوات الخمس</h3>
+              <p class="task-subtitle">10 نقاط لكل صلاة</p>
+            </div>
+          </div>
+          <div id="prayers-container"></div>
+        </div>
+
+        <!-- السنن الرواتب -->
+        <div class="task-card-enhanced">
+          <div class="task-header">
+            <div class="task-icon">
+              <i class="fas fa-praying-hands"></i>
+            </div>
+            <div>
+              <h3 class="task-title">السنن الرواتب</h3>
+              <p class="task-subtitle">5 نقاط لكل سنة</p>
+            </div>
+          </div>
+          <div id="sunan-container"></div>
+        </div>
+
+        <!-- صلاة التراويح والقيام -->
+        <div class="task-card-enhanced">
+          <div class="task-header">
+            <div class="task-icon">
+              <i class="fas fa-star-and-crescent"></i>
+            </div>
+            <div>
+              <h3 class="task-title">التراويح والقيام</h3>
+              <p class="task-subtitle">نقاط خاصة في رمضان</p>
+            </div>
+          </div>
+          <div class="prayer-item">
+            <input
+              type="checkbox"
+              id="prayer-taraweeh"
+              onchange="updatePoints()"
+            />
+            <span class="prayer-name">صلاة التراويح (كاملة)</span>
+            <span class="prayer-points">30</span>
+          </div>
+          <div class="prayer-item">
+            <input
+              type="checkbox"
+              id="prayer-qiyam"
+              onchange="updatePoints()"
+            />
+            <span class="prayer-name">قيام الليل</span>
+            <span class="prayer-points">25</span>
+          </div>
+          <div class="prayer-item">
+            <input type="checkbox" id="prayer-witr" onchange="updatePoints()" />
+            <span class="prayer-name">صلاة الوتر</span>
+            <span class="prayer-points">15</span>
+          </div>
+          <div class="prayer-item">
+            <input type="checkbox" id="prayer-duha" onchange="updatePoints()" />
+            <span class="prayer-name">صلاة الضحى</span>
+            <span class="prayer-points">10</span>
+          </div>
+        </div>
+
+        <!-- صلاة الجماعة -->
+        <div class="task-card-enhanced">
+          <div class="task-header">
+            <div class="task-icon">
+              <i class="fas fa-people-arrows"></i>
+            </div>
+            <div>
+              <h3 class="task-title">صلاة الجماعة</h3>
+              <p class="task-subtitle">مضاعفة النقاط</p>
+            </div>
+          </div>
+          <div class="jamaa-bonus">
+            <div class="prayer-item">
+              <input
+                type="checkbox"
+                id="prayer-jamaa-fajr"
+                onchange="updatePoints()"
+              />
+              <span class="prayer-name">الفجر جماعة (×2)</span>
+              <span class="prayer-points">+10</span>
+            </div>
+            <div class="prayer-item">
+              <input
+                type="checkbox"
+                id="prayer-jamaa-dhuhr"
+                onchange="updatePoints()"
+              />
+              <span class="prayer-name">الظهر جماعة (×2)</span>
+              <span class="prayer-points">+10</span>
+            </div>
+            <div class="prayer-item">
+              <input
+                type="checkbox"
+                id="prayer-jamaa-asr"
+                onchange="updatePoints()"
+              />
+              <span class="prayer-name">العصر جماعة (×2)</span>
+              <span class="prayer-points">+10</span>
+            </div>
+            <div class="prayer-item">
+              <input
+                type="checkbox"
+                id="prayer-jamaa-maghrib"
+                onchange="updatePoints()"
+              />
+              <span class="prayer-name">المغرب جماعة (×2)</span>
+              <span class="prayer-points">+10</span>
+            </div>
+            <div class="prayer-item">
+              <input
+                type="checkbox"
+                id="prayer-jamaa-ishaa"
+                onchange="updatePoints()"
+              />
+              <span class="prayer-name">العشاء جماعة (×2)</span>
+              <span class="prayer-points">+10</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- الأذكار والأدعية -->
+        <div class="task-card-enhanced">
+          <div class="task-header">
+            <div class="task-icon">
+              <i class="fas fa-pray"></i>
+            </div>
+            <div>
+              <h3 class="task-title">الأذكار والأدعية</h3>
+              <p class="task-subtitle">2 نقطة لكل ذكر</p>
+            </div>
+          </div>
+
+          <div class="counter-enhanced">
+            <label>أذكار الصباح</label>
+            <div class="counter-controls">
+              <button
+                class="counter-btn"
+                onclick="updateCounter('morning', -1)"
+              >
+                -
+              </button>
+              <input
+                type="number"
+                id="morning-counter"
+                class="counter-value"
+                value="0"
+                min="0"
+                max="10"
+                readonly
+              />
+              <button class="counter-btn" onclick="updateCounter('morning', 1)">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="counter-enhanced">
+            <label>أذكار المساء</label>
+            <div class="counter-controls">
+              <button
+                class="counter-btn"
+                onclick="updateCounter('evening', -1)"
+              >
+                -
+              </button>
+              <input
+                type="number"
+                id="evening-counter"
+                class="counter-value"
+                value="0"
+                min="0"
+                max="10"
+                readonly
+              />
+              <button class="counter-btn" onclick="updateCounter('evening', 1)">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="counter-enhanced">
+            <label>أذكار النوم</label>
+            <div class="counter-controls">
+              <button class="counter-btn" onclick="updateCounter('sleep', -1)">
+                -
+              </button>
+              <input
+                type="number"
+                id="sleep-counter"
+                class="counter-value"
+                value="0"
+                min="0"
+                max="10"
+                readonly
+              />
+              <button class="counter-btn" onclick="updateCounter('sleep', 1)">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="counter-enhanced">
+            <label>أذكار الاستيقاظ</label>
+            <div class="counter-controls">
+              <button class="counter-btn" onclick="updateCounter('wake', -1)">
+                -
+              </button>
+              <input
+                type="number"
+                id="wake-counter"
+                class="counter-value"
+                value="0"
+                min="0"
+                max="10"
+                readonly
+              />
+              <button class="counter-btn" onclick="updateCounter('wake', 1)">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="counter-enhanced">
+            <label>الاستغفار</label>
+            <div class="counter-controls">
+              <button
+                class="counter-btn"
+                onclick="updateCounter('istighfar', -10)"
+              >
+                -10
+              </button>
+              <input
+                type="number"
+                id="istighfar-counter"
+                class="counter-value"
+                value="0"
+                min="0"
+                max="100"
+                step="10"
+                readonly
+              />
+              <button
+                class="counter-btn"
+                onclick="updateCounter('istighfar', 10)"
+              >
+                +10
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- القرآن الكريم -->
+        <div class="task-card-enhanced">
+          <div class="task-header">
+            <div class="task-icon">
+              <i class="fas fa-quran"></i>
+            </div>
+            <div>
+              <h3 class="task-title">القرآن الكريم</h3>
+              <p class="task-subtitle">5 نقاط لكل صفحة</p>
+            </div>
+          </div>
+
+          <div class="counter-enhanced">
+            <label>عدد الصفحات</label>
+            <div class="counter-controls">
+              <button class="counter-btn" onclick="updateCounter('quran', -1)">
+                -
+              </button>
+              <input
+                type="number"
+                id="quran-counter"
+                class="counter-value"
+                value="0"
+                min="0"
+                max="20"
+                readonly
+              />
+              <button class="counter-btn" onclick="updateCounter('quran', 1)">
+                +
+              </button>
+            </div>
+          </div>
+
+          <div class="prayer-item">
+            <input
+              type="checkbox"
+              id="quran-khatma"
+              onchange="updatePoints()"
+            />
+            <span class="prayer-name">ختمة القرآن</span>
+            <span class="prayer-points">100</span>
+          </div>
+        </div>
+
+        <!-- الفرائض والواجبات -->
+        <div class="task-card-enhanced">
+          <div class="task-header">
+            <div class="task-icon">
+              <i class="fas fa-hand-holding-heart"></i>
+            </div>
+            <div>
+              <h3 class="task-title">الفرائض</h3>
+              <p class="task-subtitle">أعمال أساسية</p>
+            </div>
+          </div>
+          <div class="prayer-item">
+            <input type="checkbox" id="fard-siyam" onchange="updatePoints()" />
+            <span class="prayer-name">صيام اليوم</span>
+            <span class="prayer-points">20</span>
+          </div>
+          <div class="prayer-item">
+            <input
+              type="checkbox"
+              id="fard-parents"
+              onchange="updatePoints()"
+            />
+            <span class="prayer-name">بر الوالدين</span>
+            <span class="prayer-points">15</span>
+          </div>
+          <div class="prayer-item">
+            <input type="checkbox" id="fard-sadaqa" onchange="updatePoints()" />
+            <span class="prayer-name">صدقة اليوم</span>
+            <span class="prayer-points">10</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- لوحة الصدارة -->
+      <div class="leaderboard-enhanced">
+        <div class="leaderboard-tabs">
+          <div
+            class="leaderboard-tab active"
+            onclick="filterLeaderboard('all')"
+          >
+            الكل
+          </div>
+          <div class="leaderboard-tab" onclick="filterLeaderboard('10')">
+            أول ثانوي
+          </div>
+          <div class="leaderboard-tab" onclick="filterLeaderboard('11')">
+            ثاني ثانوي
+          </div>
+          <div class="leaderboard-tab" onclick="filterLeaderboard('12')">
+            ثالث ثانوي
+          </div>
+        </div>
+        <div id="leaderboard-container"></div>
+      </div>
+    </div>
+
+    <!-- لوحة المشرف المتطورة (مخفية عن المستخدمين) -->
+    <div id="admin-panel">
+      <div class="admin-dashboard">
+        <div class="admin-header">
+          <div class="admin-title">
+            <div class="admin-icon">
+              <i class="fas fa-crown"></i>
+            </div>
+            <h2>لوحة تحكم المشرف</h2>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <button class="btn-excel" onclick="exportToExcel()">
+              <i class="fas fa-file-excel"></i>
+              تصدير Excel
+            </button>
+            <button class="logout-btn" onclick="logout()">
+              <i class="fas fa-sign-out-alt"></i>
+              خروج
+            </button>
+          </div>
+        </div>
+
+        <!-- إحصائيات متقدمة -->
+        <div class="advanced-stats">
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+            <div class="stat-value" id="stat-total-users">0</div>
+            <div class="stat-label">إجمالي المستخدمين</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-user-check"></i></div>
+            <div class="stat-value" id="stat-active-today">0</div>
+            <div class="stat-label">نشط اليوم</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-star"></i></div>
+            <div class="stat-value" id="stat-total-points">0</div>
+            <div class="stat-label">إجمالي النقاط</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-chart-line"></i></div>
+            <div class="stat-value" id="stat-avg-points">0</div>
+            <div class="stat-label">متوسط النقاط</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-fire"></i></div>
+            <div class="stat-value" id="stat-total-streak">0</div>
+            <div class="stat-label">إجمالي الالتزام</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-trophy"></i></div>
+            <div class="stat-value" id="stat-top-points">0</div>
+            <div class="stat-label">أعلى نقاط</div>
+          </div>
+        </div>
+
+        <!-- إحصائيات المراحل -->
+        <div class="advanced-stats">
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="stat-value" id="stat-grade10">0</div>
+            <div class="stat-label">أول ثانوي</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="stat-value" id="stat-grade11">0</div>
+            <div class="stat-label">ثاني ثانوي</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-graduation-cap"></i></div>
+            <div class="stat-value" id="stat-grade12">0</div>
+            <div class="stat-label">ثالث ثانوي</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon"><i class="fas fa-chart-pie"></i></div>
+            <div class="stat-value" id="stat-completion-rate">0%</div>
+            <div class="stat-label">نسبة الإنجاز</div>
+          </div>
+        </div>
+
+        <!-- جدول البيانات -->
+        <div class="data-table-container">
+          <div class="table-controls">
+            <div class="search-box">
+              <i class="fas fa-search"></i>
+              <input
+                type="text"
+                id="search-user"
+                placeholder="بحث عن مستخدم..."
+                onkeyup="filterTable()"
+              />
+            </div>
+            <select
+              class="filter-grade"
+              id="filter-grade"
+              onchange="filterTable()"
+            >
+              <option value="all">جميع المراحل</option>
+              <option value="10">أول ثانوي</option>
+              <option value="11">ثاني ثانوي</option>
+              <option value="12">ثالث ثانوي</option>
+            </select>
+          </div>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الاسم</th>
+                <th>المرحلة</th>
+                <th>تاريخ التسجيل</th>
+                <th>النقاط</th>
+                <th>أيام الالتزام</th>
+                <th>آخر نشاط</th>
+                <th>حالة اليوم</th>
+                <th>تحكم</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // ==================== إعدادات Firebase ====================
+      const firebaseConfig = {
+        apiKey: "AIzaSyBShnAo-Xt6RCIB5NrcdRnlhKIR2LET_Rg",
+        authDomain: "baraetan-app.firebaseapp.com",
+        projectId: "baraetan-app",
+        storageBucket: "baraetan-app.firebasestorage.app",
+        messagingSenderId: "750455285064",
+        appId: "1:750455285064:web:7bc36e43eeb202a3577f7d",
+        measurementId: "G-787YL0WCPV",
+      };
+
+      // تهيئة Firebase
+      firebase.initializeApp(firebaseConfig);
+      const db_firebase = firebase.firestore();
+
+      // ==================== قاعدة البيانات المحلية ====================
+      let Database = {
+        users: [],
+        dailyLogs: [],
+        currentUser: null,
+        currentDay: 1,
+
+        init: function () {
+          this.load();
+          return this;
+        },
+
+        save: function () {
+          localStorage.setItem("baraetan_users", JSON.stringify(this.users));
+          localStorage.setItem("baraetan_logs", JSON.stringify(this.dailyLogs));
+        },
+
+        load: function () {
+          this.users = JSON.parse(localStorage.getItem("baraetan_users")) || [];
+          this.dailyLogs =
+            JSON.parse(localStorage.getItem("baraetan_logs")) || [];
+        },
+      };
+
+      const localDb = Database.init();
+
+      // ==================== متغيرات عامة ====================
+      let currentUser = null;
+      let currentDay = 1;
+      let users = [];
+      let dailyLogs = [];
+
+      // ==================== دوال التحميل من Firebase ====================
+      async function loadData() {
+        try {
+          const usersSnapshot = await db_firebase.collection("users").get();
+          users = usersSnapshot.docs.map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }));
+
+          const logsSnapshot = await db_firebase.collection("dailyLogs").get();
+          dailyLogs = logsSnapshot.docs.map((doc) => ({
+            id: doc.id,
+            ...doc.data(),
+          }));
+
+          // مزامنة مع localStorage كنسخة احتياطية
+          localDb.users = users;
+          localDb.dailyLogs = dailyLogs;
+          localDb.save();
+
+          // التأكد من وجود حساب المشرف
+          const adminExists = users.some((u) => u.isAdmin);
+          if (!adminExists) {
+            await db_firebase.collection("users").add({
+              id: 999,
+              name: "المشرف",
+              password: "admin123",
+              grade: 0,
+              totalPoints: 0,
+              streak: 0,
+              isAdmin: true,
+              joinDate: new Date().toISOString(),
+              lastActive: new Date().toISOString(),
+            });
+            console.log("✅ تم إنشاء حساب المشرف");
+          }
+
+          updateOnlineCount();
+
+          if (currentUser?.isAdmin) {
+            updateAdminPanel();
+          } else if (currentUser) {
+            updateLeaderboard();
+            renderDays();
+          }
+        } catch (error) {
+          console.error("خطأ في تحميل البيانات:", error);
+          // استخدم البيانات المحلية كنسخة احتياطية
+          users = localDb.users;
+          dailyLogs = localDb.dailyLogs;
+          showNotification("تم التحميل من النسخة المحلية", "info");
+        }
+      }
+
+      // حفظ مستخدم جديد
+      async function saveUser(userData) {
+        try {
+          // حفظ في Firebase أولاً
+          const docRef = await db_firebase.collection("users").add(userData);
+
+          // حفظ في localStorage كنسخة احتياطية
+          localDb.users.push({ id: docRef.id, ...userData });
+          localDb.save();
+
+          return { id: docRef.id, ...userData };
+        } catch (error) {
+          console.error("خطأ في حفظ المستخدم:", error);
+
+          // حفظ محلياً كنسخة احتياطية
+          const localId = Date.now();
+          localDb.users.push({ id: localId, ...userData });
+          localDb.save();
+
+          showNotification("تم الحفظ محلياً", "info");
+          return { id: localId, ...userData };
+        }
+      }
+
+      // تحديث مستخدم
+      async function updateUser(userId, userData) {
+        try {
+          await db_firebase.collection("users").doc(userId).update(userData);
+
+          // تحديث localStorage
+          const index = localDb.users.findIndex((u) => u.id === userId);
+          if (index !== -1) {
+            localDb.users[index] = { ...localDb.users[index], ...userData };
+            localDb.save();
+          }
+        } catch (error) {
+          console.error("خطأ في تحديث المستخدم:", error);
+        }
+      }
+
+      // حفظ سجل يومي
+      async function saveDailyLog(logData) {
+        try {
+          const docRef = await db_firebase.collection("dailyLogs").add(logData);
+
+          // حفظ في localStorage
+          localDb.dailyLogs.push({ id: docRef.id, ...logData });
+          localDb.save();
+        } catch (error) {
+          console.error("خطأ في حفظ السجل:", error);
+        }
+      }
+
+      // حذف مستخدم
+      window.deleteUser = async function (userId) {
+        if (!confirm("هل أنت متأكد من حذف هذا المستخدم؟")) return;
+
+        try {
+          await db_firebase.collection("users").doc(userId).delete();
+
+          // حذف من localStorage
+          localDb.users = localDb.users.filter((u) => u.id !== userId);
+          localDb.save();
+
+          showNotification("تم حذف المستخدم بنجاح", "success");
+          await loadData();
+        } catch (error) {
+          console.error("خطأ في حذف المستخدم:", error);
+          showNotification("خطأ في حذف المستخدم", "error");
+        }
+      };
+
+      // ==================== دوال التبويبات ====================
+      document
+        .getElementById("tab-login")
+        ?.addEventListener("click", function () {
+          document
+            .querySelectorAll(".auth-tab")
+            .forEach((t) => t.classList.remove("active"));
+          this.classList.add("active");
+          document.getElementById("login-form").style.display = "block";
+          document.getElementById("register-form").style.display = "none";
+        });
+
+      document
+        .getElementById("tab-register")
+        ?.addEventListener("click", function () {
+          document
+            .querySelectorAll(".auth-tab")
+            .forEach((t) => t.classList.remove("active"));
+          this.classList.add("active");
+          document.getElementById("login-form").style.display = "none";
+          document.getElementById("register-form").style.display = "block";
+        });
+
+      // ==================== دوال المصادقة ====================
+      window.login = async function () {
+        const name = document.getElementById("login-name").value.trim();
+        const password = document.getElementById("login-password").value;
+        const remember = document.getElementById("remember-me").checked;
+
+        await loadData();
+
+        const user = users.find(
+          (u) => u.name === name && u.password === password && !u.isAdmin,
+        );
+
+        if (user) {
+          currentUser = user;
+          user.lastActive = new Date().toISOString();
+          await updateUser(user.id, { lastActive: user.lastActive });
+
+          if (remember) {
+            localStorage.setItem(
+              "baraetan_remember",
+              JSON.stringify({
+                id: user.id,
+                name: user.name,
+              }),
+            );
+          }
+
+          // إظهار شاشة المستخدم وإخفاء شاشة المشرف
+          document.getElementById("auth-screen").style.display = "none";
+          document.getElementById("user-screen").style.display = "block";
+          document.getElementById("admin-panel").classList.remove("visible");
+
+          document.getElementById("display-name").textContent = user.name;
+          document.getElementById("user-avatar").textContent =
+            user.name[0].toUpperCase();
+
+          const gradeText =
+            {
+              10: "أول ثانوي",
+              11: "ثاني ثانوي",
+              12: "ثالث ثانوي",
+            }[user.grade] || "أول ثانوي";
+
+          document.getElementById("display-grade").textContent = gradeText;
+          document.getElementById("streak-count").textContent =
+            user.streak || 0;
+
+          renderPrayers();
+          renderSunan();
+          renderDays();
+          updatePoints();
+          updateLeaderboard();
+          updateOnlineCount();
+        } else {
+          showNotification("خطأ في اسم المستخدم أو كلمة المرور", "error");
+        }
+      };
+
+      window.register = async function () {
+        const name = document.getElementById("reg-name").value.trim();
+        const password = document.getElementById("reg-password").value;
+        const confirm = document.getElementById("reg-confirm").value;
+        const grade = parseInt(document.getElementById("reg-grade").value);
+
+        if (!name || !password || !confirm) {
+          showNotification("الرجاء ملء جميع الحقول", "error");
+          return;
+        }
+
+        if (password !== confirm) {
+          showNotification("كلمة المرور غير متطابقة", "error");
+          return;
+        }
+
+        if (password.length < 3) {
+          showNotification("كلمة المرور قصيرة جداً", "error");
+          return;
+        }
+
+        await loadData();
+
+        if (users.some((u) => u.name === name)) {
+          showNotification("هذا الاسم موجود مسبقاً", "error");
+          return;
+        }
+
+        const newUser = {
+          name: name,
+          password: password,
+          grade: grade,
+          totalPoints: 0,
+          streak: 0,
+          isAdmin: false,
+          joinDate: new Date().toISOString(),
+          lastActive: new Date().toISOString(),
+        };
+
+        const savedUser = await saveUser(newUser);
+        if (savedUser) {
+          showNotification("تم إنشاء الحساب بنجاح", "success");
+          document.getElementById("tab-login").click();
+        }
+      };
+
+      window.adminLogin = async function () {
+        const password = prompt("أدخل كلمة مرور المشرف:");
+        await loadData();
+
+        const admin = users.find((u) => u.isAdmin && u.password === password);
+
+        if (admin) {
+          currentUser = admin;
+
+          // إخفاء شاشة المستخدم وإظهار شاشة المشرف فقط
+          document.getElementById("auth-screen").style.display = "none";
+          document.getElementById("user-screen").style.display = "none";
+          document.getElementById("admin-panel").classList.add("visible");
+
+          updateAdminPanel();
+          updateOnlineCount();
+        } else {
+          showNotification("كلمة مرور المشرف غير صحيحة", "error");
+        }
+      };
+
+      window.logout = function () {
+        currentUser = null;
+        localStorage.removeItem("baraetan_remember");
+
+        document.getElementById("auth-screen").style.display = "flex";
+        document.getElementById("user-screen").style.display = "none";
+        document.getElementById("admin-panel").classList.remove("visible");
+      };
+
+      // ==================== دوال المهام (للمستخدمين فقط) ====================
+      function renderPrayers() {
+        const prayers = [
+          { id: "fajr", name: "الفجر", points: 10 },
+          { id: "dhuhr", name: "الظهر", points: 10 },
+          { id: "asr", name: "العصر", points: 10 },
+          { id: "maghrib", name: "المغرب", points: 10 },
+          { id: "ishaa", name: "العشاء", points: 10 },
+        ];
+
+        const container = document.getElementById("prayers-container");
+        if (!container) return;
+
+        container.innerHTML = "";
+
+        prayers.forEach((prayer) => {
+          const div = document.createElement("div");
+          div.className = "prayer-item";
+          div.innerHTML = `
+                    <input type="checkbox" id="prayer-${prayer.id}" onchange="updatePoints()">
+                    <span class="prayer-name">${prayer.name}</span>
+                    <span class="prayer-points">${prayer.points}</span>
+                `;
+          container.appendChild(div);
+        });
+      }
+
+      function renderSunan() {
+        const sunan = [
+          { id: "sunnah-fajr", name: "سنة الفجر", points: 5 },
+          { id: "sunnah-dhuhr-qabl", name: "سنة الظهر القبلية", points: 5 },
+          { id: "sunnah-dhuhr-baad", name: "سنة الظهر البعدية", points: 5 },
+          { id: "sunnah-asr", name: "سنة العصر", points: 5 },
+          { id: "sunnah-maghrib", name: "سنة المغرب", points: 5 },
+          { id: "sunnah-ishaa", name: "سنة العشاء", points: 5 },
+        ];
+
+        const container = document.getElementById("sunan-container");
+        if (!container) return;
+
+        container.innerHTML = "";
+
+        sunan.forEach((sunnah) => {
+          const div = document.createElement("div");
+          div.className = "prayer-item";
+          div.innerHTML = `
+                    <input type="checkbox" id="${sunnah.id}" onchange="updatePoints()">
+                    <span class="prayer-name">${sunnah.name}</span>
+                    <span class="prayer-points">${sunnah.points}</span>
+                `;
+          container.appendChild(div);
+        });
+      }
+
+      window.updatePoints = async function () {
+        if (!currentUser || currentUser.isAdmin) return;
+
+        let totalPoints = 0;
+        let tasksCompleted = 0;
+        let totalTasks = 35;
+
+        // الصلوات الخمس
+        const prayers = ["fajr", "dhuhr", "asr", "maghrib", "ishaa"];
+        prayers.forEach((prayer) => {
+          if (document.getElementById(`prayer-${prayer}`)?.checked) {
+            totalPoints += 10;
+            tasksCompleted++;
+          }
+        });
+
+        // السنن الرواتب
+        const sunan = [
+          "sunnah-fajr",
+          "sunnah-dhuhr-qabl",
+          "sunnah-dhuhr-baad",
+          "sunnah-asr",
+          "sunnah-maghrib",
+          "sunnah-ishaa",
+        ];
+        sunan.forEach((sunnah) => {
+          if (document.getElementById(sunnah)?.checked) {
+            totalPoints += 5;
+            tasksCompleted++;
+          }
+        });
+
+        // صلاة الجماعة
+        const jamaaPrayers = [
+          "prayer-jamaa-fajr",
+          "prayer-jamaa-dhuhr",
+          "prayer-jamaa-asr",
+          "prayer-jamaa-maghrib",
+          "prayer-jamaa-ishaa",
+        ];
+        jamaaPrayers.forEach((jamaa) => {
+          if (document.getElementById(jamaa)?.checked) {
+            totalPoints += 10;
+            tasksCompleted++;
+          }
+        });
+
+        // التراويح والقيام
+        if (document.getElementById("prayer-taraweeh")?.checked) {
+          totalPoints += 30;
+          tasksCompleted++;
+        }
+        if (document.getElementById("prayer-qiyam")?.checked) {
+          totalPoints += 25;
+          tasksCompleted++;
+        }
+        if (document.getElementById("prayer-witr")?.checked) {
+          totalPoints += 15;
+          tasksCompleted++;
+        }
+        if (document.getElementById("prayer-duha")?.checked) {
+          totalPoints += 10;
+          tasksCompleted++;
+        }
+
+        // الأذكار
+        const morning = parseInt(
+          document.getElementById("morning-counter")?.value || 0,
+        );
+        const evening = parseInt(
+          document.getElementById("evening-counter")?.value || 0,
+        );
+        const sleep = parseInt(
+          document.getElementById("sleep-counter")?.value || 0,
+        );
+        const wake = parseInt(
+          document.getElementById("wake-counter")?.value || 0,
+        );
+        const istighfar = parseInt(
+          document.getElementById("istighfar-counter")?.value || 0,
+        );
+
+        totalPoints += (morning + evening + sleep + wake) * 2;
+        totalPoints += Math.floor(istighfar / 10) * 2;
+
+        if (morning > 0) tasksCompleted++;
+        if (evening > 0) tasksCompleted++;
+        if (sleep > 0) tasksCompleted++;
+        if (wake > 0) tasksCompleted++;
+        if (istighfar > 0) tasksCompleted++;
+
+        // القرآن
+        const quran = parseInt(
+          document.getElementById("quran-counter")?.value || 0,
+        );
+        totalPoints += quran * 5;
+        if (quran > 0) tasksCompleted++;
+        if (document.getElementById("quran-khatma")?.checked) {
+          totalPoints += 100;
+          tasksCompleted++;
+        }
+
+        // الفرائض
+        if (document.getElementById("fard-siyam")?.checked) {
+          totalPoints += 20;
+          tasksCompleted++;
+        }
+        if (document.getElementById("fard-parents")?.checked) {
+          totalPoints += 15;
+          tasksCompleted++;
+        }
+        if (document.getElementById("fard-sadaqa")?.checked) {
+          totalPoints += 10;
+          tasksCompleted++;
+        }
+
+        // تحديث العرض
+        document.getElementById("total-points").textContent =
+          totalPoints + " نقطة";
+
+        const progress = Math.round((tasksCompleted / totalTasks) * 100);
+        document.getElementById("daily-progress-percentage").textContent =
+          progress + "%";
+        document.getElementById("daily-progress-bar").style.width =
+          progress + "%";
+
+        // حفظ النقاط في Firebase
+        currentUser.totalPoints = totalPoints;
+        currentUser.lastActive = new Date().toISOString();
+        await updateUser(currentUser.id, {
+          totalPoints: totalPoints,
+          lastActive: currentUser.lastActive,
+        });
+
+        await loadData();
+        updateLeaderboard();
+
+        if (progress >= 80) {
+          checkDayCompletion();
+        }
+      };
+
+      window.updateCounter = function (counterId, change) {
+        const counter = document.getElementById(`${counterId}-counter`);
+        if (counter) {
+          let newValue = parseInt(counter.value) + change;
+          const min = parseInt(counter.min);
+          const max = parseInt(counter.max);
+
+          if (newValue >= min && newValue <= max) {
+            counter.value = newValue;
+            updatePoints();
+          }
+        }
+      };
+
+      async function checkDayCompletion() {
+        if (!currentUser) return;
+
+        const today = currentDay;
+        const existingLog = dailyLogs.find(
+          (log) => log.userId === currentUser.id && log.day === today,
+        );
+
+        if (!existingLog && currentUser.totalPoints > 0) {
+          await saveDailyLog({
+            userId: currentUser.id,
+            userName: currentUser.name,
+            day: today,
+            points: currentUser.totalPoints,
+            completed: true,
+            timestamp: new Date().toISOString(),
+          });
+
+          currentUser.streak = (currentUser.streak || 0) + 1;
+          await updateUser(currentUser.id, { streak: currentUser.streak });
+
+          document.getElementById("streak-count").textContent =
+            currentUser.streak;
+
+          await loadData();
+          renderDays();
+          showNotification("🎉 مبروك! أكملت يومك بنجاح", "success");
+          showConfetti();
+        }
+      }
+
+      // ==================== دوال الواجهة ====================
+      function renderDays() {
+        const grid = document.getElementById("days-grid-enhanced");
+        if (!grid) return;
+
+        grid.innerHTML = "";
+
+        for (let i = 1; i <= 30; i++) {
+          const card = document.createElement("div");
+          card.className = "day-card";
+
+          if (i === currentDay) {
+            card.classList.add("active");
+          } else if (i < currentDay) {
+            const log = dailyLogs.find(
+              (l) => l.userId === currentUser?.id && l.day === i,
+            );
+            if (log) {
+              card.classList.add("completed");
+            }
+          } else {
+            card.classList.add("locked");
+          }
+
+          card.innerHTML = `
+                    <span class="day-number">${i}</span>
+                    <span class="day-status">${getDayStatus(i)}</span>
+                `;
+
+          card.onclick = () => {
+            if (i <= currentDay) {
+              currentDay = i;
+              renderDays();
+              showNotification(`تم الانتقال إلى اليوم ${i}`, "info");
+            }
+          };
+
+          grid.appendChild(card);
+        }
+
+        document.getElementById("current-day").textContent = currentDay;
+      }
+
+      function getDayStatus(day) {
+        if (!currentUser || currentUser.isAdmin) return "";
+        if (day === currentDay) return "اليوم";
+        if (day < currentDay) {
+          const log = dailyLogs.find(
+            (l) => l.userId === currentUser.id && l.day === day,
+          );
+          return log ? "✅" : "❌";
+        }
+        return "🔒";
+      }
+
+      window.filterLeaderboard = function (grade) {
+        document.querySelectorAll(".leaderboard-tab").forEach((tab) => {
+          tab.classList.remove("active");
+        });
+        event.target.classList.add("active");
+
+        updateLeaderboard(grade);
+      };
+
+      function updateLeaderboard(filterGrade = "all") {
+        const container = document.getElementById("leaderboard-container");
+        if (!container) return;
+
+        let filtered = users.filter((u) => !u.isAdmin);
+
+        if (filterGrade !== "all") {
+          filtered = filtered.filter((u) => u.grade === parseInt(filterGrade));
+        }
+
+        filtered.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+
+        if (filtered.length === 0) {
+          container.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: var(--text-muted);">
+                        <i class="fas fa-users" style="font-size: 3rem; margin-bottom: 20px;"></i>
+                        <p>لا يوجد مشاركين</p>
+                    </div>
+                `;
+          return;
+        }
+
+        container.innerHTML = "";
+
+        filtered.slice(0, 20).forEach((user, index) => {
+          const item = document.createElement("div");
+          item.className = "leaderboard-item-enhanced";
+
+          let rankClass = "";
+          if (index === 0) rankClass = "rank-1";
+          else if (index === 1) rankClass = "rank-2";
+          else if (index === 2) rankClass = "rank-3";
+
+          const gradeText =
+            {
+              10: "أول ثانوي",
+              11: "ثاني ثانوي",
+              12: "ثالث ثانوي",
+            }[user.grade] || "";
+
+          if (currentUser && user.id === currentUser.id) {
+            item.style.border = "2px solid var(--primary)";
+          }
+
+          item.innerHTML = `
+                    <div class="rank-badge ${rankClass}">${index + 1}</div>
+                    <div class="leaderboard-avatar">${user.name[0].toUpperCase()}</div>
+                    <div class="leaderboard-info">
+                        <div class="leaderboard-name">${user.name}</div>
+                        <div class="leaderboard-grade">${gradeText}</div>
+                    </div>
+                    <div class="leaderboard-stats">
+                        <div class="stat-item">
+                            <div class="stat-value">${
+                              user.totalPoints || 0
+                            }</div>
+                            <div class="stat-label">نقطة</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value">${user.streak || 0}</div>
+                            <div class="stat-label">🔥</div>
+                        </div>
+                    </div>
+                `;
+
+          container.appendChild(item);
+        });
+      }
+
+      function updateOnlineCount() {
+        const countElement = document.getElementById("online-count");
+        if (countElement) {
+          countElement.textContent = users.filter((u) => !u.isAdmin).length;
+        }
+      }
+
+      // ==================== دوال المشرف ====================
+      async function updateAdminPanel() {
+        if (!currentUser?.isAdmin) return;
+
+        await loadData();
+
+        const students = users.filter((u) => !u.isAdmin);
+        const today = currentDay;
+
+        // إحصائيات عامة
+        const totalUsers = students.length;
+        const activeToday = dailyLogs.filter((l) => l.day === today).length;
+        const totalPoints = students.reduce(
+          (sum, u) => sum + (u.totalPoints || 0),
+          0,
+        );
+        const avgPoints = totalUsers ? Math.round(totalPoints / totalUsers) : 0;
+        const totalStreak = students.reduce(
+          (sum, u) => sum + (u.streak || 0),
+          0,
+        );
+        const topPoints = Math.max(
+          ...students.map((u) => u.totalPoints || 0),
+          0,
+        );
+
+        // إحصائيات المراحل
+        const grade10 = students.filter((u) => u.grade === 10).length;
+        const grade11 = students.filter((u) => u.grade === 11).length;
+        const grade12 = students.filter((u) => u.grade === 12).length;
+
+        // نسبة الإنجاز
+        const completedToday = dailyLogs.filter((l) => l.day === today).length;
+        const completionRate = totalUsers
+          ? Math.round((completedToday / totalUsers) * 100)
+          : 0;
+
+        // تحديث البطاقات
+        document.getElementById("stat-total-users").textContent = totalUsers;
+        document.getElementById("stat-active-today").textContent = activeToday;
+        document.getElementById("stat-total-points").textContent = totalPoints;
+        document.getElementById("stat-avg-points").textContent = avgPoints;
+        document.getElementById("stat-total-streak").textContent = totalStreak;
+        document.getElementById("stat-top-points").textContent = topPoints;
+        document.getElementById("stat-grade10").textContent = grade10;
+        document.getElementById("stat-grade11").textContent = grade11;
+        document.getElementById("stat-grade12").textContent = grade12;
+        document.getElementById("stat-completion-rate").textContent =
+          completionRate + "%";
+
+        renderDataTable();
+      }
+
+      function renderDataTable() {
+        const tbody = document.getElementById("table-body");
+        if (!tbody) return;
+
+        const students = users.filter((u) => !u.isAdmin);
+        const searchTerm =
+          document.getElementById("search-user")?.value.toLowerCase() || "";
+        const gradeFilter =
+          document.getElementById("filter-grade")?.value || "all";
+
+        let filtered = students;
+
+        if (gradeFilter !== "all") {
+          filtered = filtered.filter((u) => u.grade === parseInt(gradeFilter));
+        }
+
+        if (searchTerm) {
+          filtered = filtered.filter((u) =>
+            u.name.toLowerCase().includes(searchTerm),
+          );
+        }
+
+        filtered.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+
+        tbody.innerHTML = "";
+
+        filtered.forEach((user, index) => {
+          const row = document.createElement("tr");
+
+          const joinDate = user.joinDate
+            ? new Date(user.joinDate).toLocaleDateString("ar-SA")
+            : "غير محدد";
+          const lastActive = user.lastActive
+            ? new Date(user.lastActive).toLocaleDateString("ar-SA")
+            : "غير معروف";
+          const todayStatus = dailyLogs.some(
+            (l) => l.userId === user.id && l.day === currentDay,
+          )
+            ? "✅"
+            : "❌";
+
+          const gradeText =
+            {
+              10: '<span class="grade-badge">أول ثانوي</span>',
+              11: '<span class="grade-badge">ثاني ثانوي</span>',
+              12: '<span class="grade-badge">ثالث ثانوي</span>',
+            }[user.grade] || "";
+
+          row.innerHTML = `
+                    <td>${index + 1}</td>
+                    <td><strong>${user.name}</strong></td>
+                    <td>${gradeText}</td>
+                    <td>${joinDate}</td>
+                    <td><strong style="color: var(--primary);">${
+                      user.totalPoints || 0
+                    }</strong></td>
+                    <td><span class="streak-badge">${
+                      user.streak || 0
+                    } 🔥</span></td>
+                    <td>${lastActive}</td>
+                    <td style="font-size: 1.2rem;">${todayStatus}</td>
+                    <td>
+                        <button class="delete-user-btn" onclick="deleteUser('${
+                          user.id
+                        }')">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                `;
+
+          tbody.appendChild(row);
+        });
+      }
+
+      window.filterTable = function () {
+        renderDataTable();
+      };
+
+      // ==================== دوال تصدير Excel ====================
+      window.exportToExcel = function () {
+        const students = users.filter((u) => !u.isAdmin);
+
+        const data = [];
+
+        data.push([
+          "تقرير برائتان - " + new Date().toLocaleDateString("ar-SA"),
+        ]);
+        data.push([]);
+
+        const totalUsers = students.length;
+        const totalPoints = students.reduce(
+          (sum, u) => sum + (u.totalPoints || 0),
+          0,
+        );
+        const activeToday = dailyLogs.filter(
+          (l) => l.day === currentDay,
+        ).length;
+
+        data.push(["إحصائيات عامة"]);
+        data.push(["إجمالي المستخدمين", totalUsers]);
+        data.push(["إجمالي النقاط", totalPoints]);
+        data.push(["نشط اليوم", activeToday]);
+        data.push([]);
+
+        data.push(["قائمة المستخدمين"]);
+        data.push([
+          "#",
+          "الاسم",
+          "المرحلة",
+          "تاريخ التسجيل",
+          "النقاط",
+          "أيام الالتزام",
+          "آخر نشاط",
+          "حالة اليوم",
+        ]);
+
+        students.sort((a, b) => (b.totalPoints || 0) - (a.totalPoints || 0));
+
+        students.forEach((user, index) => {
+          const gradeText =
+            {
+              10: "أول ثانوي",
+              11: "ثاني ثانوي",
+              12: "ثالث ثانوي",
+            }[user.grade] || "";
+
+          const joinDate = user.joinDate
+            ? new Date(user.joinDate).toLocaleDateString("ar-SA")
+            : "";
+          const lastActive = user.lastActive
+            ? new Date(user.lastActive).toLocaleDateString("ar-SA")
+            : "";
+          const todayStatus = dailyLogs.some(
+            (l) => l.userId === user.id && l.day === currentDay,
+          )
+            ? "نعم"
+            : "لا";
+
+          data.push([
+            index + 1,
+            user.name,
+            gradeText,
+            joinDate,
+            user.totalPoints || 0,
+            user.streak || 0,
+            lastActive,
+            todayStatus,
+          ]);
+        });
+
+        const wb = XLSX.utils.book_new();
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, "تقرير برائتان");
+        XLSX.writeFile(wb, `تقرير_برائتان.xlsx`);
+
+        showNotification("تم تصدير التقرير بنجاح", "success");
+      };
+
+      // ==================== دوال مساعدة ====================
+      function showNotification(message, type = "info") {
+        const notification = document.createElement("div");
+        notification.className = `notification ${type}`;
+        notification.innerHTML = `<span>${message}</span>`;
+        document.body.appendChild(notification);
+        setTimeout(() => notification.remove(), 3000);
+      }
+
+      function showConfetti() {
+        for (let i = 0; i < 30; i++) {
+          setTimeout(() => {
+            const confetti = document.createElement("div");
+            confetti.style.cssText = `
+                        position: fixed;
+                        top: -10px;
+                        left: ${Math.random() * 100}%;
+                        width: 8px;
+                        height: 8px;
+                        background: hsl(${Math.random() * 360}, 100%, 50%);
+                        transform: rotate(${Math.random() * 360}deg);
+                        z-index: 10001;
+                        animation: confettiFall ${
+                          Math.random() * 2 + 2
+                        }s linear;
+                    `;
+
+            document.body.appendChild(confetti);
+            setTimeout(() => confetti.remove(), 4000);
+          }, i * 50);
+        }
+      }
+
+      // إضافة أنماط حركة confetti
+      const style = document.createElement("style");
+      style.textContent = `
+            @keyframes confettiFall {
+                0% { transform: translateY(-10px) rotate(0deg); opacity: 1; }
+                100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+            }
+        `;
+      document.head.appendChild(style);
+
+      // ==================== بدء التطبيق ====================
+      setTimeout(() => {
+        document.getElementById("splash-screen").style.opacity = "0";
+        setTimeout(() => {
+          document.getElementById("splash-screen").style.display = "none";
+        }, 500);
+      }, 2000);
+
+      // التحقق من وجود مستخدم متذكر
+      const remembered = localStorage.getItem("baraetan_remember");
+      if (remembered) {
+        try {
+          const userData = JSON.parse(remembered);
+          setTimeout(async () => {
+            await loadData();
+            const user = users.find((u) => u.id === userData.id);
+            if (user) {
+              document.getElementById("login-name").value = user.name;
+              document.getElementById("remember-me").checked = true;
+            }
+          }, 2100);
+        } catch (e) {}
+      }
+
+      // تحميل البيانات الأولية
+      loadData();
+
+      // تحديث البيانات كل 5 ثواني
+      setInterval(loadData, 5000);
+    </script>
+  </body>
+</html>
